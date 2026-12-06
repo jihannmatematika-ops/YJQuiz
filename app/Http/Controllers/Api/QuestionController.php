@@ -7,6 +7,7 @@ use App\Models\Question;
 use App\Models\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class QuestionController extends Controller
 {
@@ -66,6 +67,8 @@ class QuestionController extends Controller
             'sort_order' => $nextOrder,
         ]);
 
+        Cache::forget('active_quiz');
+
         return response()->json([
             'message' => 'Soal berhasil ditambahkan.',
             'question' => $question,
@@ -94,6 +97,7 @@ class QuestionController extends Controller
         }
 
         $question->update($data);
+        Cache::forget('active_quiz');
 
         return response()->json([
             'message' => 'Soal berhasil diperbarui.',
@@ -108,6 +112,7 @@ class QuestionController extends Controller
         }
 
         $question->delete();
+        Cache::forget('active_quiz');
 
         return response()->json([
             'message' => 'Soal berhasil dihapus.',

@@ -6,14 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class QuizController extends Controller
 {
     public function active(): JsonResponse
     {
-        $quiz = Quiz::with('questions')
-            ->where('is_active', true)
-            ->first();
+        $quiz = Cache::remember('active_quiz', 300, function () {
+            return Quiz::with('questions')
+                ->where('is_active', true)
+                ->first();
+        });
 
         if (! $quiz) {
             return response()->json([
@@ -40,6 +43,7 @@ class QuizController extends Controller
         ]);
 
         $quiz->update($data);
+        Cache::forget('active_quiz');
 
         return response()->json([
             'message' => 'Informasi kuis berhasil diperbarui.',
