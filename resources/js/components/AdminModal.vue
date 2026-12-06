@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
+import StudentQuestionAssignModal from './StudentQuestionAssignModal.vue';
 
 const props = defineProps({
     quiz: {
@@ -14,9 +15,27 @@ const emit = defineEmits(['close', 'refresh-quiz', 'logout', 'toast']);
 const tab = ref('questions');
 const questions = ref([]);
 const attempts = ref([]);
+const masterUsers = ref([]);
+const teachers = ref([]);
 const search = ref('');
 const topicFilter = ref('');
+const roleFilter = ref('');
+const userSearch = ref('');
 const loading = ref(false);
+
+const assigningStudent = ref(null);
+const showUserForm = ref(false);
+const editingUserId = ref(null);
+const userForm = ref({
+    name: '',
+    email: '',
+    password: '',
+    role: 'siswa',
+    teacher_id: '',
+    class_name: '',
+    school_name: '',
+    nip_or_nis: '',
+});
 
 const editingId = ref(null);
 const showForm = ref(false);
@@ -63,6 +82,82 @@ async function loadAttempts() {
         emit('toast', { type: 'error', message: 'Gagal memuat riwayat nilai.' });
     } finally {
         loading.value = false;
+    }
+}
+
+async function loadMasterUsers() {
+    try {
+        const { data } = await axios.get('/api/admin/users', {
+            params: {
+                ...(roleFilter.value ? { role: roleFilter.value } : {}),
+                ...(userSearch.value.trim() ? { search: userSearch.value.trim() } : {}),
+            },
+        });
+        masterUsers.value = data.users || [];
+        teachers.value = data.teachers || [];
+    } catch {
+        emit('toast', { type: 'error', message: 'Gagal memuat master guru & siswa.' });
+    }
+}
+
+function openCreateUser(defaultRole = 'siswa') {
+    editingUserId.value = null;
+    userForm.value = {
+        name: '',
+        email: '',
+        password: '',
+        role: defaultRole,
+        teacher_id: defaultRole === 'siswa' && teachers.value[0] ? teachers.value[0].id : '',
+        class_name: 'Kelas 5A',
+        school_name: 'SDN Nusantara 01',
+        nip_or_nis: '',
+    };
+    showUserForm.value = true;
+}
+
+function openEditUser(u) {
+    editingUserId.value = u.id;
+    userForm.value = {
+        name: u.name,
+        email: u.email,
+        password: '',
+        role: u.role,
+        teacher_id: u.teacher_id || '',
+        class_name: u.class_name || '',
+        school_name: u.school_name || '',
+        nip_or_nis: u.nip_or_nis || '',
+    };
+    showUserForm.value = true;
+}
+
+async function saveMasterUser() {
+    const payload = {
+        ...userForm.value,
+        teacher_id: userForm.value.role === 'siswa' && userForm.value.teacher_id ? userForm.value.teacher_id : null,
+    };
+
+    try {
+        if (editingUserId.value) {
+            await axios.put(`/api/admin/users/${editingUserId.value}`, payload);
+            emit('toast', { type: 'success', message: 'Data pengguna diperbarui!' });
+        } else {
+            await axios.post('/api/admin/users', payload);
+            emit('toast', { type: 'success', message: 'Data pengguna ditambahkan!' });
+        }
+        showUserForm.value = false;
+        await loadMasterUsers();
+    } catch (err) {
+        emit('toast', { type: 'error', message: err.response?.data?.message || 'Gagal menyimpan pengguna.' });
+    }
+}
+
+async function deleteMasterUser(id) {
+    try {
+        await axios.delete(`/api/admin/users/${id}`);
+        emit('toast', { type: 'success', message: 'Pengguna dihapus.' });
+        await loadMasterUsers();
+    } catch (err) {
+        emit('toast', { type: 'error', message: err.response?.data?.message || 'Gagal menghapus pengguna.' });
     }
 }
 
@@ -155,6 +250,7 @@ async function handleLogout() {
 onMounted(() => {
     loadQuestions();
     loadAttempts();
+    loadMasterUsers();
 });
 </script>
 
@@ -172,6 +268,9 @@ onMounted(() => {
             <div class="tabs-row">
                 <button type="button" class="tab-pill" :class="{ active: tab === 'questions' }" @click="tab = 'questions'">
                     Daftar Soal ({{ questions.length }})
+                </button>
+                <button type="button" class="tab-pill" :class="{ active: tab === 'users' }" @click="tab = 'users'">
+                    Master Guru & Siswa ({{ masterUsers.length }})
                 </button>
                 <button type="button" class="tab-pill" :class="{ active: tab === 'attempts' }" @click="tab = 'attempts'">
                     Riwayat Nilai ({{ attempts.length }})
@@ -267,6 +366,127 @@ onMounted(() => {
                 </div>
             </template>
 
+            <template v-else-if="tab === 'users'">
+                <div v-if="showUserForm" class="list-item" style="display: block; background: #fffdf5">
+                    <h4 style="margin-bottom: 10px; color: #470000">
+                        {{ editingUserId ? 'Edit Data Guru / Siswa' : 'Tambah Guru / Siswa Baru' }}
+                    </h4>
+                    <form @submit.prevent="saveMasterUser">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+                            <div class="field-group">
+                                <label class="field-label">Role</label>
+                                <select v-model="userForm.role" class="field-select">
+                                    <option value="guru">👩‍🏫 Guru</option>
+                                    <option value="siswa">🎒 Siswa</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Nama Lengkap</label>
+                                <input v-model="userForm.name" type="text" class="field-input" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Email</label>
+                                <input v-model="userForm.email" type="email" class="field-input" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">NIP / NIS</label>
+                                <input v-model="userForm.nip_or_nis" type="text" class="field-input">
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Kelas</label>
+                                <input v-model="userForm.class_name" type="text" class="field-input" placeholder="Kelas 5A">
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Sekolah</label>
+                                <input v-model="userForm.school_name" type="text" class="field-input">
+                            </div>
+                        </div>
+
+                        <div v-if="userForm.role === 'siswa'" class="field-group">
+                            <label class="field-label">Guru Pembimbing (Relasi Guru ke Siswa)</label>
+                            <select v-model="userForm.teacher_id" class="field-select">
+                                <option value="">-- Belum ditentukan --</option>
+                                <option v-for="g in teachers" :key="g.id" :value="g.id">
+                                    {{ g.name }} ({{ g.class_name || 'Umum' }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label">
+                                Kata Sandi {{ editingUserId ? '(kosongkan jika tidak diubah)' : '' }}
+                            </label>
+                            <input
+                                v-model="userForm.password"
+                                type="password"
+                                class="field-input"
+                                :required="!editingUserId"
+                                placeholder="Minimal 6 karakter"
+                            >
+                        </div>
+
+                        <div style="display: flex; gap: 8px; justify-content: flex-end">
+                            <button type="button" class="btn-mini" @click="showUserForm = false">Batal</button>
+                            <button type="submit" class="btn-mini" style="background: #2e7d32; color: #fff">Simpan Data</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="toolbar-row">
+                    <input
+                        v-model="userSearch"
+                        type="text"
+                        class="field-input"
+                        style="flex: 1; min-width: 150px"
+                        placeholder="Cari nama, email, kelas..."
+                        @keydown.enter="loadMasterUsers"
+                    >
+                    <select v-model="roleFilter" class="field-select" style="width: auto" @change="loadMasterUsers">
+                        <option value="">Semua Role</option>
+                        <option value="guru">Guru</option>
+                        <option value="siswa">Siswa</option>
+                    </select>
+                    <button type="button" class="btn-mini" @click="loadMasterUsers">Filter</button>
+                    <button type="button" class="btn-mini" style="background: #2e7d32; color: #fff" @click="openCreateUser('guru')">+ Guru</button>
+                    <button type="button" class="btn-mini" style="background: #2e7d32; color: #fff" @click="openCreateUser('siswa')">+ Siswa</button>
+                </div>
+
+                <div v-if="masterUsers.length === 0" class="item-sub" style="text-align: center; padding: 16px">
+                    Belum ada data guru atau siswa.
+                </div>
+                <div v-else>
+                    <div v-for="u in masterUsers" :key="u.id" class="list-item">
+                        <div class="item-meta">
+                            <div class="item-title">
+                                {{ u.avatar_emoji || (u.role === 'guru' ? '👩‍🏫' : '🎒') }} {{ u.name }}
+                                <span class="tag-count" style="background: #540000; color: #ffd54f; margin-left: 6px; text-transform: uppercase">
+                                    {{ u.role }}
+                                </span>
+                            </div>
+                            <div class="item-sub" v-if="u.role === 'guru'">
+                                {{ u.email }} • {{ u.class_name || '-' }} • Membimbing {{ u.students_count || 0 }} siswa
+                            </div>
+                            <div class="item-sub" v-else>
+                                {{ u.email }} • {{ u.class_name || '-' }} • Guru: <strong>{{ u.teacher?.name || 'Belum ada' }}</strong> • Tugas: {{ u.assigned_questions_count || 0 }} soal
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                            <button
+                                v-if="u.role === 'siswa'"
+                                type="button"
+                                class="btn-mini"
+                                style="background: #540000; color: #ffd54f"
+                                @click="assigningStudent = u"
+                            >
+                                Atur Soal
+                            </button>
+                            <button type="button" class="btn-mini" @click="openEditUser(u)">Edit</button>
+                            <button type="button" class="btn-mini danger" @click="deleteMasterUser(u.id)">Hapus</button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
             <template v-else>
                 <div v-if="attempts.length === 0" class="item-sub" style="text-align: center; padding: 16px">
                     Belum ada riwayat nilai siswa.
@@ -281,4 +501,12 @@ onMounted(() => {
             </template>
         </div>
     </div>
+
+    <StudentQuestionAssignModal
+        v-if="assigningStudent"
+        :student="assigningStudent"
+        @close="assigningStudent = null"
+        @saved="loadMasterUsers"
+        @toast="(p) => $emit('toast', p)"
+    />
 </template>

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 
 class QuizController extends Controller
 {
-    public function active(): JsonResponse
+    public function active(Request $request): JsonResponse
     {
         $quiz = Cache::remember('active_quiz', 300, function () {
             return Quiz::with('questions')
@@ -24,8 +24,21 @@ class QuizController extends Controller
             ], 404);
         }
 
+        $payload = $quiz->toArray();
+        $payload['is_custom_assignment'] = false;
+
+        $user = $request->user();
+        if ($user && $user->role === 'siswa') {
+            $assignedQuestions = $user->assignedQuestions()->get();
+            if ($assignedQuestions->isNotEmpty()) {
+                $payload['questions'] = $assignedQuestions->toArray();
+                $payload['is_custom_assignment'] = true;
+                $payload['subtitle'] = 'Tugas khusus dari guru • ' . $assignedQuestions->count() . ' soal pilihan ganda';
+            }
+        }
+
         return response()->json([
-            'quiz' => $quiz,
+            'quiz' => $payload,
         ]);
     }
 

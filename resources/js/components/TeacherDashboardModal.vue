@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import axios from 'axios';
+import StudentQuestionAssignModal from './StudentQuestionAssignModal.vue';
 
 const props = defineProps({
     user: {
@@ -20,6 +21,7 @@ const loading = ref(false);
 
 const showStudentForm = ref(false);
 const editingStudentId = ref(null);
+const assigningStudent = ref(null);
 const studentForm = ref({
     name: '',
     email: '',
@@ -273,10 +275,18 @@ onMounted(() => {
                                 </span>
                             </div>
                             <div class="item-sub">
-                                {{ s.email }} • NIS: {{ s.nip_or_nis || '-' }} • Main {{ s.attempts_count || 0 }}x • Tertinggi: {{ s.attempts_max_score ?? 0 }} pt
+                                {{ s.email }} • NIS: {{ s.nip_or_nis || '-' }} • Main {{ s.attempts_count || 0 }}x • Tertinggi: {{ s.attempts_max_score ?? 0 }} pt • Soal: <strong>{{ s.assigned_questions_count > 0 ? `${s.assigned_questions_count} soal khusus` : 'Default' }}</strong>
                             </div>
                         </div>
-                        <div style="display: flex; gap: 6px">
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                            <button
+                                type="button"
+                                class="btn-mini"
+                                style="background: #540000; color: #ffd54f"
+                                @click="assigningStudent = s"
+                            >
+                                Atur Soal
+                            </button>
                             <button type="button" class="btn-mini" @click="openEditStudent(s)">Edit</button>
                             <button type="button" class="btn-mini danger" @click="deleteStudent(s.id)">Hapus</button>
                         </div>
@@ -340,4 +350,12 @@ onMounted(() => {
             </template>
         </div>
     </div>
+
+    <StudentQuestionAssignModal
+        v-if="assigningStudent"
+        :student="assigningStudent"
+        @close="assigningStudent = null"
+        @saved="loadStudents"
+        @toast="(p) => $emit('toast', p)"
+    />
 </template>

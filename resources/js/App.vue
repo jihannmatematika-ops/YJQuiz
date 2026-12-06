@@ -247,8 +247,9 @@ async function fetchUser() {
     }
 }
 
-function handleAuthenticated(u) {
+async function handleAuthenticated(u) {
     user.value = u;
+    await fetchActiveQuiz();
     if (u?.role === 'admin') {
         showAdmin.value = true;
     } else if (u?.role === 'guru') {
@@ -257,6 +258,11 @@ function handleAuthenticated(u) {
         studentName.value = u.name.slice(0, 18);
         showStudent.value = true;
     }
+}
+
+async function handleLogout() {
+    user.value = null;
+    await fetchActiveQuiz();
 }
 
 onMounted(() => {
@@ -337,7 +343,7 @@ onBeforeUnmount(() => {
         :quiz="quiz"
         @close="showAdmin = false"
         @refresh-quiz="fetchActiveQuiz"
-        @logout="user = null"
+        @logout="handleLogout"
         @toast="showToast"
     />
 
@@ -346,7 +352,7 @@ onBeforeUnmount(() => {
         :user="user"
         @close="showTeacher = false"
         @updated-user="(u) => user = u"
-        @logout="user = null"
+        @logout="handleLogout"
         @toast="showToast"
     />
 
@@ -355,7 +361,7 @@ onBeforeUnmount(() => {
         :user="user"
         @close="showStudent = false"
         @updated-user="(u) => { user = u; studentName = u.name.slice(0, 18); }"
-        @logout="user = null"
+        @logout="handleLogout"
         @toast="showToast"
     />
 

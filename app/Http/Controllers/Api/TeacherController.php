@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Question;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TeacherController extends Controller
@@ -21,7 +24,7 @@ class TeacherController extends Controller
 
         $query = User::query()
             ->where('role', 'siswa')
-            ->withCount('attempts')
+            ->withCount(['attempts', 'assignedQuestions'])
             ->withMax('attempts', 'score')
             ->withAvg('attempts', 'score')
             ->orderBy('name');
@@ -148,6 +151,68 @@ class TeacherController extends Controller
 
         return response()->json([
             'attempts' => $query->limit(50)->get(),
+        ]);
+    }
+
+    public function studentQuestions(Request $request, User $student): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManageStudent($user, $student)) {
+            return response()->json(['message' => 'Akses ditolak.'], 403);
+        }
+
+        $questions = Question::orderBy('sort_order')->get();
+        $assignedIds = DB::table('student_questions')
+            ->where('student_id', $student->id)
+            ->pluck('question_id')
+            ->values();
+
+        return response()->json([
+            'student' => $student->only(['id', 'name', 'class_name', 'avatar_emoji']),
+            'questions' => $questions,
+            'assigned_question_ids' => $assignedIds,
+        ]);
+    }
+
+    public function syncStudentQuestions(Request $request, User $student): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManageStudent($user, $student)) {
+            return response()->json(['message' => 'Akses ditolak.'], 403);
+        }
+
+        $data = $request->validate([
+            'question_ids' => ['present', 'array'],
+            'question_ids.*' => ['uuid', 'exists:questions,id'],
+        ]);
+
+        $questionIds = array_values(array_unique($data['question_ids']));
+
+        DB::transaction(function () use ($student, $questionIds, $user) {
+            DB::table('student_questions')
+                ->where('student_id', $student->id)
+                ->delete();
+
+            $now = now();
+            $rows = array_map(fn (string $qId) => [
+                'id' => (string) Str::uuid(),
+                'student_id' => $student->id,
+                'question_id' => $qId,
+                'assigned_by' => $user->id,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $questionIds);
+
+            if (! empty($rows)) {
+                DB::table('student_questions')->insert($rows);
+            }
+        });
+
+        return response()->json([
+            'message' => count($questionIds) > 0
+                ? 'Penugasan ' . count($questionIds) . ' soal untuk ' . $student->name . ' berhasil disimpan.'
+                : 'Penugasan khusus direset. Siswa akan mengerjakan semua soal default.',
+            'assigned_question_ids' => $questionIds,
         ]);
     }
 

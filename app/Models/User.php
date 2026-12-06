@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -51,5 +52,13 @@ class User extends Authenticatable
     public function attempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class, 'user_id')->latest();
+    }
+
+    public function assignedQuestions(): BelongsToMany
+    {
+        return $this->belongsToMany(Question::class, 'student_questions', 'student_id', 'question_id')
+            ->withPivot('assigned_by')
+            ->withTimestamps()
+            ->orderBy('sort_order');
     }
 }

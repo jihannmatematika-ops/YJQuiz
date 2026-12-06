@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AttemptController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProfileController;
@@ -27,7 +28,16 @@ Route::prefix('api')->group(function () {
             Route::post('/students', [TeacherController::class, 'storeStudent']);
             Route::put('/students/{student}', [TeacherController::class, 'updateStudent']);
             Route::delete('/students/{student}', [TeacherController::class, 'destroyStudent']);
+            Route::get('/students/{student}/questions', [TeacherController::class, 'studentQuestions']);
+            Route::put('/students/{student}/questions', [TeacherController::class, 'syncStudentQuestions']);
             Route::get('/attempts', [TeacherController::class, 'studentAttempts']);
+        });
+
+        Route::prefix('admin')->group(function () {
+            Route::get('/users', [AdminController::class, 'users']);
+            Route::post('/users', [AdminController::class, 'storeUser']);
+            Route::put('/users/{user}', [AdminController::class, 'updateUser']);
+            Route::delete('/users/{user}', [AdminController::class, 'destroyUser']);
         });
     });
 
