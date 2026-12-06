@@ -67,7 +67,7 @@ class QuestionController extends Controller
             'sort_order' => $nextOrder,
         ]);
 
-        Cache::forget('active_quiz');
+        Cache::forget('active_quiz_v2');
 
         return response()->json([
             'message' => 'Soal berhasil ditambahkan.',
@@ -97,7 +97,7 @@ class QuestionController extends Controller
         }
 
         $question->update($data);
-        Cache::forget('active_quiz');
+        Cache::forget('active_quiz_v2');
 
         return response()->json([
             'message' => 'Soal berhasil diperbarui.',
@@ -112,7 +112,7 @@ class QuestionController extends Controller
         }
 
         $question->delete();
-        Cache::forget('active_quiz');
+        Cache::forget('active_quiz_v2');
 
         return response()->json([
             'message' => 'Soal berhasil dihapus.',

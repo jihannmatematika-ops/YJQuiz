@@ -7,24 +7,36 @@ use App\Models\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class QuizController extends Controller
 {
     public function active(Request $request): JsonResponse
     {
-        $quiz = Cache::remember('active_quiz', 300, function () {
-            return Quiz::with('questions')
+        $payload = null;
+
+        try {
+            $payload = Cache::remember('active_quiz_v2', 300, function () {
+                $quiz = Quiz::with('questions')
+                    ->where('is_active', true)
+                    ->first();
+
+                return $quiz ? $quiz->toArray() : null;
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Quiz cache fallback: ' . $e->getMessage());
+            $quiz = Quiz::with('questions')
                 ->where('is_active', true)
                 ->first();
-        });
+            $payload = $quiz ? $quiz->toArray() : null;
+        }
 
-        if (! $quiz) {
+        if (! $payload) {
             return response()->json([
                 'message' => 'Belum ada kuis aktif.',
             ], 404);
         }
 
-        $payload = $quiz->toArray();
         $payload['is_custom_assignment'] = false;
 
         $user = $request->user();
@@ -56,7 +68,7 @@ class QuizController extends Controller
         ]);
 
         $quiz->update($data);
-        Cache::forget('active_quiz');
+        Cache::forget('active_quiz_v2');
 
         return response()->json([
             'message' => 'Informasi kuis berhasil diperbarui.',
