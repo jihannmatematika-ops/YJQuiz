@@ -2,15 +2,20 @@
 import { onMounted, ref } from 'vue';
 import axios from 'axios';
 import StudentQuestionAssignModal from './StudentQuestionAssignModal.vue';
+import QuestionManager from './QuestionManager.vue';
 
 const props = defineProps({
     user: {
         type: Object,
         required: true,
     },
+    quiz: {
+        type: Object,
+        required: true,
+    },
 });
 
-const emit = defineEmits(['close', 'updated-user', 'logout', 'toast']);
+const emit = defineEmits(['close', 'updated-user', 'refresh-quiz', 'logout', 'toast']);
 
 const tab = ref('students');
 const students = ref([]);
@@ -185,6 +190,9 @@ onMounted(() => {
                 <button type="button" class="tab-pill" :class="{ active: tab === 'students' }" @click="tab = 'students'">
                     Siswa Didik ({{ students.length }})
                 </button>
+                <button type="button" class="tab-pill" :class="{ active: tab === 'questions' }" @click="tab = 'questions'">
+                    Kelola Soal & Jawaban
+                </button>
                 <button type="button" class="tab-pill" :class="{ active: tab === 'attempts' }" @click="tab = 'attempts'">
                     Nilai Kelas ({{ attempts.length }})
                 </button>
@@ -292,6 +300,14 @@ onMounted(() => {
                         </div>
                     </div>
                 </div>
+            </template>
+
+            <template v-else-if="tab === 'questions'">
+                <QuestionManager
+                    :quiz-id="quiz.id"
+                    @refresh-quiz="$emit('refresh-quiz')"
+                    @toast="(p) => $emit('toast', p)"
+                />
             </template>
 
             <template v-else-if="tab === 'attempts'">

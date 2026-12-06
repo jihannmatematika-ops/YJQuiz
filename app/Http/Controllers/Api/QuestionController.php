@@ -33,7 +33,7 @@ class QuestionController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()?->role !== 'admin') {
+        if (! in_array($request->user()?->role, ['admin', 'guru'], true)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 
@@ -77,7 +77,7 @@ class QuestionController extends Controller
 
     public function update(Request $request, Question $question): JsonResponse
     {
-        if ($request->user()?->role !== 'admin') {
+        if (! in_array($request->user()?->role, ['admin', 'guru'], true)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 
@@ -107,7 +107,7 @@ class QuestionController extends Controller
 
     public function destroy(Request $request, Question $question): JsonResponse
     {
-        if ($request->user()?->role !== 'admin') {
+        if (! in_array($request->user()?->role, ['admin', 'guru'], true)) {
             return response()->json(['message' => 'Akses ditolak.'], 403);
         }
 

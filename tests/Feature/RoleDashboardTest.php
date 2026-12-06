@@ -51,6 +51,23 @@ class RoleDashboardTest extends TestCase
 
         $this->deleteJson("/api/teacher/students/{$studentId}")
             ->assertStatus(200);
+
+        $qRes = $this->postJson('/api/questions', [
+            'question_text' => 'Berapa 7 x 8?',
+            'options' => ['54', '56', '58', '64'],
+            'correct_index' => 1,
+            'points' => 10,
+            'topic' => 'Perkalian',
+        ]);
+        $qRes->assertStatus(201)->assertJsonPath('question.question_text', 'Berapa 7 x 8?');
+        $qId = $qRes->json('question.id');
+
+        $this->putJson("/api/questions/{$qId}", [
+            'question_text' => 'Berapa 7 x 8 (Updated)?',
+            'correct_index' => 1,
+        ])->assertStatus(200);
+
+        $this->deleteJson("/api/questions/{$qId}")->assertStatus(200);
     }
 
     public function test_siswa_can_view_own_attempts_and_update_profile(): void

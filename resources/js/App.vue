@@ -350,8 +350,10 @@ onBeforeUnmount(() => {
     <TeacherDashboardModal
         v-if="showTeacher && user?.role === 'guru'"
         :user="user"
+        :quiz="quiz"
         @close="showTeacher = false"
         @updated-user="(u) => user = u"
+        @refresh-quiz="fetchActiveQuiz"
         @logout="handleLogout"
         @toast="showToast"
     />
