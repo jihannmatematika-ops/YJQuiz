@@ -9,6 +9,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class AttemptController extends Controller
@@ -76,6 +77,7 @@ class AttemptController extends Controller
 
             $attempt = QuizAttempt::create([
                 'quiz_id' => $quizId,
+                'user_id' => Auth::id(),
                 'student_name' => trim($data['student_name']),
                 'score' => $totalScore,
                 'total_questions' => count($answerRows),
@@ -100,6 +102,19 @@ class AttemptController extends Controller
             'message' => 'Hasil kuis berhasil disimpan.',
             'attempt' => $attempt,
         ], 201);
+    }
+
+    public function myAttempts(Request $request): JsonResponse
+    {
+        $attempts = QuizAttempt::with('quiz:id,title')
+            ->where('user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'attempts' => $attempts,
+        ]);
     }
 
     public function show(QuizAttempt $attempt): JsonResponse

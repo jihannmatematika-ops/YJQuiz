@@ -13,6 +13,7 @@ class QuizAttempt extends Model
 
     protected $fillable = [
         'quiz_id',
+        'user_id',
         'student_name',
         'score',
         'total_questions',
@@ -33,6 +34,11 @@ class QuizAttempt extends Model
     public function quiz(): BelongsTo
     {
         return $this->belongsTo(Quiz::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function answers(): HasMany

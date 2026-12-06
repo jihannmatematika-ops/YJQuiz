@@ -28,7 +28,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Berhasil masuk.',
-            'user' => $this->formatUser($request->user()),
+            'user' => self::formatUser($request->user()),
         ]);
     }
 
@@ -38,13 +38,23 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
+            'role' => ['nullable', 'in:siswa,guru'],
+            'school_name' => ['nullable', 'string', 'max:120'],
+            'class_name' => ['nullable', 'string', 'max:60'],
+            'nip_or_nis' => ['nullable', 'string', 'max:50'],
         ]);
+
+        $role = $data['role'] ?? 'siswa';
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'role' => 'user',
+            'role' => $role,
+            'avatar_emoji' => $role === 'guru' ? '👩‍🏫' : '🎒',
+            'school_name' => $data['school_name'] ?? null,
+            'class_name' => $data['class_name'] ?? null,
+            'nip_or_nis' => $data['nip_or_nis'] ?? null,
         ]);
 
         Auth::login($user);
@@ -52,7 +62,7 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Akun berhasil dibuat.',
-            'user' => $this->formatUser($user),
+            'user' => self::formatUser($user),
         ], 201);
     }
 
@@ -61,7 +71,7 @@ class AuthController extends Controller
         $user = $request->user();
 
         return response()->json([
-            'user' => $user ? $this->formatUser($user) : null,
+            'user' => $user ? self::formatUser($user) : null,
         ]);
     }
 
@@ -76,13 +86,27 @@ class AuthController extends Controller
         ]);
     }
 
-    private function formatUser(User $user): array
+    public static function formatUser(User $user): array
     {
+        $user->loadMissing('teacher:id,name,email,class_name,school_name');
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
+            'avatar_emoji' => $user->avatar_emoji ?: '🎓',
+            'school_name' => $user->school_name,
+            'class_name' => $user->class_name,
+            'nip_or_nis' => $user->nip_or_nis,
+            'bio' => $user->bio,
+            'teacher_id' => $user->teacher_id,
+            'teacher' => $user->teacher ? [
+                'id' => $user->teacher->id,
+                'name' => $user->teacher->name,
+                'email' => $user->teacher->email,
+                'class_name' => $user->teacher->class_name,
+            ] : null,
         ];
     }
 }

@@ -8,6 +8,8 @@ import DoneView from './views/DoneView.vue';
 import LeaderboardModal from './components/LeaderboardModal.vue';
 import AuthModal from './components/AuthModal.vue';
 import AdminModal from './components/AdminModal.vue';
+import TeacherDashboardModal from './components/TeacherDashboardModal.vue';
+import StudentDashboardModal from './components/StudentDashboardModal.vue';
 import { playSound, startBgmLoop, stopBgmLoop } from './utils/audio';
 
 const quiz = ref({
@@ -38,6 +40,8 @@ const sfxOn = ref(true);
 const showLeaderboard = ref(false);
 const showAuth = ref(false);
 const showAdmin = ref(false);
+const showTeacher = ref(false);
+const showStudent = ref(false);
 const toast = ref(null);
 let toastTimer = null;
 
@@ -235,8 +239,23 @@ async function fetchUser() {
     try {
         const { data } = await axios.get('/api/auth/me');
         user.value = data.user || null;
+        if (user.value?.role === 'siswa' && !studentName.value) {
+            studentName.value = user.value.name.slice(0, 18);
+        }
     } catch {
         user.value = null;
+    }
+}
+
+function handleAuthenticated(u) {
+    user.value = u;
+    if (u?.role === 'admin') {
+        showAdmin.value = true;
+    } else if (u?.role === 'guru') {
+        showTeacher.value = true;
+    } else if (u?.role === 'siswa') {
+        studentName.value = u.name.slice(0, 18);
+        showStudent.value = true;
     }
 }
 
@@ -262,6 +281,8 @@ onBeforeUnmount(() => {
         @toggle-sfx="toggleSfx"
         @open-leaderboard="showLeaderboard = true"
         @open-admin="showAdmin = true"
+        @open-teacher="showTeacher = true"
+        @open-student="showStudent = true"
         @open-auth="showAuth = true"
     />
 
@@ -307,7 +328,7 @@ onBeforeUnmount(() => {
     <AuthModal
         v-if="showAuth"
         @close="showAuth = false"
-        @authenticated="(u) => { user = u; if (u?.role === 'admin') showAdmin = true; }"
+        @authenticated="handleAuthenticated"
         @toast="showToast"
     />
 
@@ -316,6 +337,24 @@ onBeforeUnmount(() => {
         :quiz="quiz"
         @close="showAdmin = false"
         @refresh-quiz="fetchActiveQuiz"
+        @logout="user = null"
+        @toast="showToast"
+    />
+
+    <TeacherDashboardModal
+        v-if="showTeacher && user?.role === 'guru'"
+        :user="user"
+        @close="showTeacher = false"
+        @updated-user="(u) => user = u"
+        @logout="user = null"
+        @toast="showToast"
+    />
+
+    <StudentDashboardModal
+        v-if="showStudent && user?.role === 'siswa'"
+        :user="user"
+        @close="showStudent = false"
+        @updated-user="(u) => { user = u; studentName = u.name.slice(0, 18); }"
         @logout="user = null"
         @toast="showToast"
     />

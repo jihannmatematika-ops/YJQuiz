@@ -18,7 +18,15 @@ defineProps({
     },
 });
 
-defineEmits(['toggle-bgm', 'toggle-sfx', 'open-leaderboard', 'open-admin', 'open-auth']);
+defineEmits([
+    'toggle-bgm',
+    'toggle-sfx',
+    'open-leaderboard',
+    'open-admin',
+    'open-teacher',
+    'open-student',
+    'open-auth',
+]);
 </script>
 
 <template>
@@ -50,13 +58,30 @@ defineEmits(['toggle-bgm', 'toggle-sfx', 'open-leaderboard', 'open-admin', 'open
             >
                 ★ Papan Nilai
             </button>
+
             <button
                 v-if="user && user.role === 'admin'"
                 type="button"
                 class="top-btn on"
                 @click="$emit('open-admin')"
             >
-                ⚙ Kelola Soal
+                ⚙ Panel Admin
+            </button>
+            <button
+                v-else-if="user && user.role === 'guru'"
+                type="button"
+                class="top-btn on"
+                @click="$emit('open-teacher')"
+            >
+                {{ user.avatar_emoji || '👩‍🏫' }} Dashboard Guru
+            </button>
+            <button
+                v-else-if="user"
+                type="button"
+                class="top-btn on"
+                @click="$emit('open-student')"
+            >
+                {{ user.avatar_emoji || '🎒' }} Dashboard Siswa
             </button>
             <button
                 v-else
@@ -64,7 +89,7 @@ defineEmits(['toggle-bgm', 'toggle-sfx', 'open-leaderboard', 'open-admin', 'open
                 class="top-btn"
                 @click="$emit('open-auth')"
             >
-                {{ user ? user.name : 'Masuk Admin' }}
+                Masuk / Daftar
             </button>
         </div>
     </div>

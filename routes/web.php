@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Api\AttemptController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\TeacherController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -12,6 +14,21 @@ Route::prefix('api')->group(function () {
         Route::post('/register', [AuthController::class, 'register']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
+    });
+
+    Route::middleware('auth')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+
+        Route::get('/student/attempts', [AttemptController::class, 'myAttempts']);
+
+        Route::prefix('teacher')->group(function () {
+            Route::get('/students', [TeacherController::class, 'students']);
+            Route::post('/students', [TeacherController::class, 'storeStudent']);
+            Route::put('/students/{student}', [TeacherController::class, 'updateStudent']);
+            Route::delete('/students/{student}', [TeacherController::class, 'destroyStudent']);
+            Route::get('/attempts', [TeacherController::class, 'studentAttempts']);
+        });
     });
 
     Route::get('/quiz/active', [QuizController::class, 'active']);

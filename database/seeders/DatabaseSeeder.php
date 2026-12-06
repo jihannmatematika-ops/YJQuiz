@@ -18,6 +18,37 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Admin Kuis Math',
                 'password' => Hash::make('admin123'),
                 'role' => 'admin',
+                'avatar_emoji' => '🛡️',
+                'school_name' => 'SDN Nusantara 01',
+            ]
+        );
+
+        $guru = User::updateOrCreate(
+            ['email' => 'guru@app.com'],
+            [
+                'name' => 'Ibu Sari',
+                'password' => Hash::make('guru123'),
+                'role' => 'guru',
+                'avatar_emoji' => '👩‍🏫',
+                'school_name' => 'SDN Nusantara 01',
+                'class_name' => 'Kelas 5A',
+                'nip_or_nis' => '198705122010012004',
+                'bio' => 'Wali Kelas 5A - Mengajar Matematika dengan cara menyenangkan.',
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'siswa@app.com'],
+            [
+                'name' => 'Budi Santoso',
+                'password' => Hash::make('siswa123'),
+                'role' => 'siswa',
+                'avatar_emoji' => '🎒',
+                'school_name' => 'SDN Nusantara 01',
+                'class_name' => 'Kelas 5A',
+                'nip_or_nis' => '20260501',
+                'bio' => 'Suka berhitung dan bermain kuis matematika!',
+                'teacher_id' => $guru->id,
             ]
         );
 

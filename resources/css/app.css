@@ -625,3 +625,31 @@ body {
     background: #ffebee;
     color: #9e0000;
 }
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.stat-box {
+    background: #fff7d6;
+    border: 3px solid #540000;
+    border-radius: 16px;
+    padding: 10px;
+    text-align: center;
+}
+
+.stat-num {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #470000;
+}
+
+.stat-lbl {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6b2d00;
+}
+
