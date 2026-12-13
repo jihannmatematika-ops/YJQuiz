@@ -9,6 +9,7 @@ const role = ref('siswa');
 const name = ref('');
 const email = ref('');
 const password = ref('');
+const showPassword = ref(false);
 const className = ref('');
 const schoolName = ref('');
 const submitting = ref(false);
@@ -100,7 +101,25 @@ async function submit() {
 
                 <div class="field-group">
                     <label class="field-label">Kata Sandi</label>
-                    <input v-model="password" type="password" class="field-input" required placeholder="••••••••">
+                    <div style="display: flex; gap: 8px; align-items: stretch">
+                        <input
+                            v-model="password"
+                            :type="showPassword ? 'text' : 'password'"
+                            class="field-input"
+                            style="flex: 1"
+                            required
+                            placeholder="••••••••"
+                        >
+                        <button
+                            type="button"
+                            class="btn-mini"
+                            style="white-space: nowrap; padding: 0 12px"
+                            :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                            @click="showPassword = !showPassword"
+                        >
+                            {{ showPassword ? '🙈 Sembunyi' : '👁 Lihat' }}
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn-start" style="width: 100%; margin-top: 8px" :disabled="submitting">
